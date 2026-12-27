@@ -1,620 +1,146 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Explain GitHub Actions cron schedules in plain language, with next runs in UTC and your local timezone." />
+  <meta name="color-scheme" content="light dark" />
   <title>GitHub Actions Cron Explainer</title>
-  <style>
-    :root {
-      --bg: #0d1117;
-      --panel: #161b22;
-      --border: #30363d;
-      --text: #e6edf3;
-      --muted: #8b949e;
-      --accent: #58a6ff;
-      --ok: #3fb950;
-      --warn: #d29922;
-      --err: #f85149;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      padding: 24px;
-    }
-    .app {
-      max-width: 860px;
-      margin: 0 auto;
-      display: grid;
-      gap: 16px;
-    }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px 20px;
-    }
-    .top {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-    }
-    h1 { margin: 0 0 4px; font-size: 20px; }
-    .muted { color: var(--muted); font-size: 14px; margin: 0; }
-    .lang-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .lang-btn.active {
-      border-color: var(--accent);
-      background: #1f3a5f;
-      color: #fff;
-    }
-    .input-row {
-      display: flex;
-      gap: 10px;
-      margin-top: 14px;
-    }
-    input[type="text"] {
-      flex: 1;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 18px;
-      padding: 10px 14px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-    }
-    .fields {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 8px;
-      margin-top: 12px;
-    }
-    @media (max-width: 640px) {
-      .fields { grid-template-columns: repeat(2, 1fr); }
-    }
-    .field {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      text-align: center;
-    }
-    .field .val {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 15px;
-      color: var(--accent);
-      font-weight: 600;
-    }
-    .field .lbl { font-size: 11px; color: var(--muted); }
-    .presets {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 12px;
-    }
-    button {
-      cursor: pointer;
-      border: 1px solid var(--border);
-      background: #21262d;
-      color: var(--text);
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 13px;
-    }
-    button:hover { border-color: var(--accent); }
-    .summary {
-      font-size: 18px;
-      font-weight: 600;
-      color: var(--ok);
-      margin-bottom: 8px;
-    }
-    .error { color: var(--err); font-weight: 600; }
-    .note { color: var(--warn); font-size: 13px; margin-top: 8px; }
-    ul { margin: 8px 0 0; padding-left: 20px; }
-    code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      background: var(--bg);
-      padding: 2px 6px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-    }
-  </style>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6.5' fill='%23010409'/%3E%3Cpath d='M8 4.5V8l2.5 1.5' stroke='%23fff' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <script>
+    /* Apply the saved theme before first paint to avoid a flash of the wrong theme. */
+    (function () {
+      try {
+        var theme = localStorage.getItem("cronExplainer.theme") || "auto";
+        var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = theme === "dark" || (theme === "auto" && dark) ? "dark" : "light";
+      } catch (e) { /* default light theme from markup */ }
+    })();
+  </script>
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
 </head>
 <body>
-  <div class="app">
-    <div class="card">
-      <div class="top">
-        <div>
-          <h1 id="title"></h1>
-          <p class="muted" id="subtitle"></p>
+  <header class="header">
+    <div class="container header-inner">
+      <a class="brand" href="./" aria-label="GitHub Actions Cron Explainer">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+        </span>
+        <span class="brand-title" id="brandTitle">Cron Explainer</span>
+        <span class="brand-pill">GitHub Actions</span>
+      </a>
+
+      <!-- Top-right controls: language switcher, theme switcher, repository link -->
+      <div class="header-actions">
+        <label class="header-control" for="langSelect">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM5.78 8.75a9.64 9.64 0 0 0 1.363 4.177c.255.426.542.832.857 1.215.245-.296.551-.705.857-1.215A9.64 9.64 0 0 0 10.22 8.75Zm4.44-1.5a9.64 9.64 0 0 0-1.363-4.177c-.307-.51-.612-.919-.857-1.215a9.927 9.927 0 0 0-.857 1.215A9.64 9.64 0 0 0 5.78 7.25Zm-2.609.75a10.27 10.27 0 0 1-.548-3.508h2.182a10.27 10.27 0 0 1-.548 3.508ZM3 8a5 5 0 0 0 1.557 3.243A11.4 11.4 0 0 1 3.4 8H3Zm.4-1.5A11.4 11.4 0 0 1 4.557 4.757 5 5 0 0 0 3 8Zm8.6 0-.0013.031A11.4 11.4 0 0 1 12.6 6.5Zm-.4 1.5a11.4 11.4 0 0 1-1.157 3.243A5 5 0 0 0 13 8Z"/></svg>
+          <span class="sr-only" id="langLabel">Language</span>
+          <select class="header-select" id="langSelect" aria-label="Language"></select>
+        </label>
+
+        <label class="header-control" for="themeSelect">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0Zm4.97 7.5a4.981 4.981 0 0 0-3.47-4.94 5.998 5.998 0 0 1 0 9.88 4.981 4.981 0 0 0 3.47-4.94Zm-9.94 0a4.981 4.981 0 0 1 3.47-4.94 5.998 5.998 0 0 0 0 9.88 4.981 4.981 0 0 1-3.47-4.94Z"/></svg>
+          <span class="sr-only" id="themeLabel">Theme</span>
+          <select class="header-select" id="themeSelect" aria-label="Theme"></select>
+        </label>
+
+        <a class="header-link" href="https://github.com/OstinUA/cron-explainer" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository">
+          <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container app">
+    <div class="page-head">
+      <div>
+        <h1 id="title">GitHub Actions Cron Explainer</h1>
+        <p class="muted subtitle" id="subtitle"></p>
+      </div>
+    </div>
+
+    <section class="Box" aria-labelledby="inputLabel">
+      <div class="Box-body Box-body-spaced">
+        <label class="form-label" for="cronInput" id="inputLabel">Cron expression</label>
+        <div class="input-row">
+          <input
+            class="form-control"
+            id="cronInput"
+            type="text"
+            value="0 9 * * 1"
+            placeholder="0 9 * * 1"
+            autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+            dir="ltr"
+          />
+          <button class="btn btn-primary" id="copyCronBtn" type="button">Copy expression</button>
         </div>
-        <div class="lang-bar" id="langBar"></div>
+        <p class="hint" id="inputHint"></p>
+
+        <div class="fields" id="fieldsGrid"></div>
+
+        <p class="presets-label" id="presetsLabel">Presets</p>
+        <div class="presets" id="presetsBar"></div>
       </div>
+    </section>
 
-      <div class="input-row">
-        <input id="cronInput" type="text" value="0 9 * * 1" />
+    <section class="Box" aria-labelledby="nextRunsLabel">
+      <div class="Box-header">
+        <span id="nextRunsLabel">Next runs</span>
+        <label class="runs-count" for="runsCountSelect">
+          <span id="runsCountLabel">Runs</span>
+          <select class="form-control select-control" id="runsCountSelect">
+            <option value="5" selected>5</option>
+            <option value="10">10</option>
+            <option value="20">20</option>
+          </select>
+        </label>
       </div>
+      <div class="Box-body">
+        <div class="flash flash-success" id="summaryBox" aria-live="polite">
+          <div class="summary" id="summary"></div>
+          <div class="tz-hint" id="tzHint"></div>
+        </div>
 
-      <div class="fields" id="fieldsGrid"></div>
+        <div class="flash flash-danger" id="errorBox" role="alert" hidden>
+          <span id="errorText"></span>
+        </div>
 
-      <div class="presets" id="presetsBar"></div>
+        <div class="flash flash-warning" id="noteBox" hidden>
+          <span id="noteText"></span>
+        </div>
+
+        <ul class="runs-list" id="runsList"></ul>
+
+        <div class="snippet" id="yamlSection" hidden>
+          <div class="snippet-head">
+            <span id="yamlTitle">GitHub Actions YAML</span>
+            <button class="btn btn-small" id="copyYamlBtn" type="button">Copy</button>
+          </div>
+          <pre><code id="yamlCode"></code></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span id="footerNote"></span>
+      <span>
+        <a href="https://github.com/OstinUA/cron-explainer" target="_blank" rel="noopener noreferrer">OstinUA/cron-explainer</a>
+        · <a href="LICENSE">Apache-2.0</a>
+      </span>
     </div>
+  </footer>
 
-    <div class="card">
-      <div id="summary" class="summary"></div>
-      <div id="tzHint" class="muted"></div>
-      <div id="error" class="error"></div>
-      <div id="note" class="note"></div>
-      <div style="margin-top: 14px;">
-        <strong id="nextRunsLabel"></strong>
-        <ul id="runsList"></ul>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    const I18N = {
-      en: {
-        name: "English",
-        dir: "ltr",
-        locale: "en-US",
-        title: "GitHub Actions Cron Explainer",
-        subtitle: "5-field syntax. Schedules in GitHub Actions always run in UTC.",
-        fields: ["Minute", "Hour", "Day of month", "Month", "Day of week"],
-        nextRuns: "Next runs (UTC and local time):",
-        tzHint: (tz) => `Your timezone: ${tz}`,
-        errFields: (n) => `Expected 5 fields (got ${n}). Example: 0 9 * * 1`,
-        errInvalid: "One or more fields contain an invalid value or range.",
-        warnFast: "Note: GitHub Actions generally does not guarantee runs more often than every 5 minutes.",
-        noRuns: "No matching run found within the next year.",
-        everyMin: "every minute",
-        everyHourAt: (m) => `every hour at :${m}`,
-        atTimeUtc: (h, m) => `at ${h}:${m} UTC`,
-        atSetsUtc: (hs, ms) => `at hours [${hs}] and minutes [${ms}] UTC`,
-        everyDay: "every day",
-        everyDow: (d) => `every ${d}`,
-        weekdays: "on weekdays (Mon–Fri)",
-        dowList: (ds) => `on days of week: ${ds}`,
-        domList: (ds) => `on day(s) ${ds} of the month`,
-        domOrDow: (doms, dows) => `when day-of-month is in {${doms}} OR day-of-week is in {${dows}}`,
-        monthsPrefix: (ms) => ` (months: ${ms})`,
-        joinSummary: (dateStr, timeStr, monthStr) => `${dateStr}, ${timeStr}${monthStr}`,
-        localLabel: "local",
-        days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
-        daysShort: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
-        months: ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
-        presets: [
-          { cron: "0 9 * * 1", label: "Mon 09:00 UTC" },
-          { cron: "*/15 * * * *", label: "Every 15m" },
-          { cron: "0 */2 * * *", label: "Every 2h" },
-          { cron: "30 6 * * 1-5", label: "Weekdays 06:30" },
-          { cron: "0 0 1 * *", label: "1st of month" }
-        ]
-      },
-      zh: {
-        name: "中文",
-        dir: "ltr",
-        locale: "zh-CN",
-        title: "GitHub Actions Cron 解析器",
-        subtitle: "5 字段格式。GitHub Actions 定时任务始终使用 UTC。",
-        fields: ["分钟", "小时", "日期", "月份", "星期"],
-        nextRuns: "接下来的运行时间（UTC 与本地时间）：",
-        tzHint: (tz) => `当前时区：${tz}`,
-        errFields: (n) => `需要 5 个字段（当前为 ${n}）。示例：0 9 * * 1`,
-        errInvalid: "某个字段包含无效值或范围。",
-        warnFast: "提示：GitHub Actions 通常不保证短于 5 分钟的触发间隔。",
-        noRuns: "未来一年内未找到匹配的运行时间。",
-        everyMin: "每分钟",
-        everyHourAt: (m) => `每小时的 :${m}`,
-        atTimeUtc: (h, m) => `UTC ${h}:${m}`,
-        atSetsUtc: (hs, ms) => `UTC 小时 [${hs}]、分钟 [${ms}]`,
-        everyDay: "每天",
-        everyDow: (d) => `每${d}`,
-        weekdays: "工作日（周一至周五）",
-        dowList: (ds) => `星期：${ds}`,
-        domList: (ds) => `每月第 ${ds} 天`,
-        domOrDow: (doms, dows) => `日期在 {${doms}} 或星期在 {${dows}}`,
-        monthsPrefix: (ms) => `（月份：${ms}）`,
-        joinSummary: (dateStr, timeStr, monthStr) => `${dateStr} ${timeStr}${monthStr}`,
-        localLabel: "本地",
-        days: ["周日", "周一", "周二", "周三", "周四", "周五", "周六"],
-        daysShort: ["日", "一", "二", "三", "四", "五", "六"],
-        months: ["", "1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"],
-        presets: [
-          { cron: "0 9 * * 1", label: "周一 09:00 UTC" },
-          { cron: "*/15 * * * *", label: "每 15 分钟" },
-          { cron: "0 */2 * * *", label: "每 2 小时" },
-          { cron: "30 6 * * 1-5", label: "工作日 06:30" },
-          { cron: "0 0 1 * *", label: "每月 1 号" }
-        ]
-      },
-      hi: {
-        name: "हिन्दी",
-        dir: "ltr",
-        locale: "hi-IN",
-        title: "GitHub Actions Cron एक्सप्लेनर",
-        subtitle: "5-फ़ील्ड सिंटैक्स। GitHub Actions हमेशा UTC में चलता है।",
-        fields: ["मिनट", "घंटा", "महीने का दिन", "महीना", "सप्ताह का दिन"],
-        nextRuns: "अगले रन (UTC और स्थानीय समय):",
-        tzHint: (tz) => `आपका टाइमज़ोन: ${tz}`,
-        errFields: (n) => `5 फ़ील्ड ज़रूरी हैं (अभी ${n})। उदाहरण: 0 9 * * 1`,
-        errInvalid: "कम से कम एक फ़ील्ड में अमान्य मान या सीमा है।",
-        warnFast: "ध्यान दें: GitHub Actions आमतौर पर हर 5 मिनट से ज़्यादा बार चलाने की गारंटी नहीं देता।",
-        noRuns: "अगले एक साल में कोई मेल खाता रन नहीं मिला।",
-        everyMin: "हर मिनट",
-        everyHourAt: (m) => `हर घंटे :${m} पर`,
-        atTimeUtc: (h, m) => `${h}:${m} UTC पर`,
-        atSetsUtc: (hs, ms) => `घंटे [${hs}] और मिनट [${ms}] UTC पर`,
-        everyDay: "हर दिन",
-        everyDow: (d) => `हर ${d}`,
-        weekdays: "कार्यदिवसों में (सोम–शुक्र)",
-        dowList: (ds) => `सप्ताह के दिन: ${ds}`,
-        domList: (ds) => `महीने की ${ds} तारीख को`,
-        domOrDow: (doms, dows) => `तारीख {${doms}} में हो या दिन {${dows}} में`,
-        monthsPrefix: (ms) => ` (महीने: ${ms})`,
-        joinSummary: (dateStr, timeStr, monthStr) => `${dateStr}, ${timeStr}${monthStr}`,
-        localLabel: "स्थानीय",
-        days: ["रविवार", "सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार"],
-        daysShort: ["रवि", "सोम", "मंगल", "बुध", "गुरु", "शुक्र", "शनि"],
-        months: ["", "जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"],
-        presets: [
-          { cron: "0 9 * * 1", label: "सोम 09:00 UTC" },
-          { cron: "*/15 * * * *", label: "हर 15 मि" },
-          { cron: "0 */2 * * *", label: "हर 2 घंटे" },
-          { cron: "30 6 * * 1-5", label: "कार्यदिवस 06:30" },
-          { cron: "0 0 1 * *", label: "महीने की 1 तारीख" }
-        ]
-      },
-      es: {
-        name: "Español",
-        dir: "ltr",
-        locale: "es-ES",
-        title: "Explicador de Cron para GitHub Actions",
-        subtitle: "Sintaxis de 5 campos. En GitHub Actions siempre se usa UTC.",
-        fields: ["Minuto", "Hora", "Día del mes", "Mes", "Día de semana"],
-        nextRuns: "Próximas ejecuciones (UTC y hora local):",
-        tzHint: (tz) => `Tu zona horaria: ${tz}`,
-        errFields: (n) => `Se esperan 5 campos (hay ${n}). Ejemplo: 0 9 * * 1`,
-        errInvalid: "Uno o más campos tienen un valor o rango no válido.",
-        warnFast: "Nota: GitHub Actions no suele garantizar ejecuciones más frecuentes que cada 5 minutos.",
-        noRuns: "No se encontraron ejecuciones en el próximo año.",
-        everyMin: "cada minuto",
-        everyHourAt: (m) => `cada hora en :${m}`,
-        atTimeUtc: (h, m) => `a las ${h}:${m} UTC`,
-        atSetsUtc: (hs, ms) => `a las horas [${hs}] y minutos [${ms}] UTC`,
-        everyDay: "cada día",
-        everyDow: (d) => `cada ${d}`,
-        weekdays: "entre semana (lun–vie)",
-        dowList: (ds) => `días de la semana: ${ds}`,
-        domList: (ds) => `los días ${ds} del mes`,
-        domOrDow: (doms, dows) => `cuando el día del mes esté en {${doms}} O el día de semana en {${dows}}`,
-        monthsPrefix: (ms) => ` (meses: ${ms})`,
-        joinSummary: (dateStr, timeStr, monthStr) => `${dateStr}, ${timeStr}${monthStr}`,
-        localLabel: "local",
-        days: ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"],
-        daysShort: ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"],
-        months: ["", "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
-        presets: [
-          { cron: "0 9 * * 1", label: "Lun 09:00 UTC" },
-          { cron: "*/15 * * * *", label: "Cada 15 min" },
-          { cron: "0 */2 * * *", label: "Cada 2 h" },
-          { cron: "30 6 * * 1-5", label: "Laborables 06:30" },
-          { cron: "0 0 1 * *", label: "Día 1 del mes" }
-        ]
-      },
-      ar: {
-        name: "العربية",
-        dir: "rtl",
-        locale: "ar",
-        title: "شارح Cron لـ GitHub Actions",
-        subtitle: "صيغة من 5 حقول. الجداول في GitHub Actions تعمل دائمًا بتوقيت UTC.",
-        fields: ["الدقيقة", "الساعة", "يوم الشهر", "الشهر", "يوم الأسبوع"],
-        nextRuns: "التشغيلات القادمة (UTC والوقت المحلي):",
-        tzHint: (tz) => `منطقتك الزمنية: ${tz}`,
-        errFields: (n) => `المطلوب 5 حقول (الحالي: ${n}). مثال: 0 9 * * 1`,
-        errInvalid: "يحتوي حقل واحد أو أكثر على قيمة أو نطاق غير صالح.",
-        warnFast: "تنبيه: لا يضمن GitHub Actions عادةً التشغيل بتكرار أقل من كل 5 دقائق.",
-        noRuns: "لم يتم العثور على تشغيل خلال العام القادم.",
-        everyMin: "كل دقيقة",
-        everyHourAt: (m) => `كل ساعة عند :${m}`,
-        atTimeUtc: (h, m) => `عند ${h}:${m} UTC`,
-        atSetsUtc: (hs, ms) => `عند الساعات [${hs}] والدقائق [${ms}] UTC`,
-        everyDay: "كل يوم",
-        everyDow: (d) => `كل ${d}`,
-        weekdays: "أيام العمل (الإثنين–الجمعة)",
-        dowList: (ds) => `أيام الأسبوع: ${ds}`,
-        domList: (ds) => `في أيام الشهر ${ds}`,
-        domOrDow: (doms, dows) => `عندما يكون يوم الشهر ضمن {${doms}} أو يوم الأسبوع ضمن {${dows}}`,
-        monthsPrefix: (ms) => ` (الأشهر: ${ms})`,
-        joinSummary: (dateStr, timeStr, monthStr) => `${dateStr}، ${timeStr}${monthStr}`,
-        localLabel: "محلي",
-        days: ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
-        daysShort: ["أحد", "إثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"],
-        months: ["", "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
-        presets: [
-          { cron: "0 9 * * 1", label: "الإثنين 09:00 UTC" },
-          { cron: "*/15 * * * *", label: "كل 15 د" },
-          { cron: "0 */2 * * *", label: "كل ساعتين" },
-          { cron: "30 6 * * 1-5", label: "أيام العمل 06:30" },
-          { cron: "0 0 1 * *", label: "اليوم 1" }
-        ]
-      },
-      ru: {
-        name: "Русский",
-        dir: "ltr",
-        locale: "ru-RU",
-        title: "GitHub Actions Cron Explainer",
-        subtitle: "Формат из 5 полей. В GitHub Actions расписание всегда в UTC.",
-        fields: ["Минуты", "Часы", "День месяца", "Месяц", "День недели"],
-        nextRuns: "Ближайшие запуски (UTC и локальное время):",
-        tzHint: (tz) => `Ваш часовой пояс: ${tz}`,
-        errFields: (n) => `Ожидается 5 полей (сейчас: ${n}). Пример: 0 9 * * 1`,
-        errInvalid: "Одно из полей содержит недопустимое значение или диапазон.",
-        warnFast: "Внимание: GitHub Actions обычно не гарантирует запуск чаще раза в 5 минут.",
-        noRuns: "Не удалось найти запуск в ближайший год.",
-        everyMin: "каждую минуту",
-        everyHourAt: (m) => `каждый час в :${m}`,
-        atTimeUtc: (h, m) => `в ${h}:${m} UTC`,
-        atSetsUtc: (hs, ms) => `в часы [${hs}] и минуты [${ms}] UTC`,
-        everyDay: "каждый день",
-        everyDow: (d) => `каждый ${d}`,
-        weekdays: "по будням (пн–пт)",
-        dowList: (ds) => `по дням недели: ${ds}`,
-        domList: (ds) => `${ds}-го числа`,
-        domOrDow: (doms, dows) => `когда число месяца из {${doms}} ИЛИ день недели из {${dows}}`,
-        monthsPrefix: (ms) => ` (месяцы: ${ms})`,
-        joinSummary: (dateStr, timeStr, monthStr) => `${dateStr}, ${timeStr}${monthStr}`,
-        localLabel: "локально",
-        days: ["воскресенье", "понедельник", "вторник", "среда", "четверг", "пятница", "суббота"],
-        daysShort: ["вс", "пн", "вт", "ср", "чт", "пт", "сб"],
-        months: ["", "января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"],
-        presets: [
-          { cron: "0 9 * * 1", label: "Пн 09:00 UTC" },
-          { cron: "*/15 * * * *", label: "Каждые 15 мин" },
-          { cron: "0 */2 * * *", label: "Каждые 2 часа" },
-          { cron: "30 6 * * 1-5", label: "Будни 06:30" },
-          { cron: "0 0 1 * *", label: "1-е число" }
-        ]
-      },
-      uk: {
-        name: "Українська",
-        dir: "ltr",
-        locale: "uk-UA",
-        title: "GitHub Actions Cron Explainer",
-        subtitle: "Формат із 5 полів. У GitHub Actions розклад завжди в UTC.",
-        fields: ["Хвилини", "Години", "День місяця", "Місяць", "День тижня"],
-        nextRuns: "Найближчі запуски (UTC та місцевий час):",
-        tzHint: (tz) => `Ваш часовий пояс: ${tz}`,
-        errFields: (n) => `Очікується 5 полів (зараз: ${n}). Приклад: 0 9 * * 1`,
-        errInvalid: "Одне з полів містить неприпустиме значення або діапазон.",
-        warnFast: "Увага: GitHub Actions зазвичай не гарантує запуск частіше ніж раз на 5 хвилин.",
-        noRuns: "Не вдалося знайти запуск у найближчий рік.",
-        everyMin: "щохвилини",
-        everyHourAt: (m) => `щогодини о :${m}`,
-        atTimeUtc: (h, m) => `о ${h}:${m} UTC`,
-        atSetsUtc: (hs, ms) => `о годині [${hs}] та хвилині [${ms}] UTC`,
-        everyDay: "щодня",
-        everyDow: (d) => `кожної/кожного ${d}`,
-        weekdays: "у будні (пн–пт)",
-        dowList: (ds) => `за днями тижня: ${ds}`,
-        domList: (ds) => `${ds}-го числа`,
-        domOrDow: (doms, dows) => `коли число місяця з {${doms}} АБО день тижня з {${dows}}`,
-        monthsPrefix: (ms) => ` (місяці: ${ms})`,
-        joinSummary: (dateStr, timeStr, monthStr) => `${dateStr}, ${timeStr}${monthStr}`,
-        localLabel: "місцевий",
-        days: ["неділя", "понеділок", "вівторок", "середа", "четвер", "п'ятниця", "субота"],
-        daysShort: ["нд", "пн", "вт", "ср", "чт", "пт", "сб"],
-        months: ["", "січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"],
-        presets: [
-          { cron: "0 9 * * 1", label: "Пн 09:00 UTC" },
-          { cron: "*/15 * * * *", label: "Кожні 15 хв" },
-          { cron: "0 */2 * * *", label: "Кожні 2 год" },
-          { cron: "30 6 * * 1-5", label: "Будні 06:30" },
-          { cron: "0 0 1 * *", label: "1-ше число" }
-        ]
-      }
-    };
-
-    let currentLang = "en";
-    const cronInput = document.getElementById("cronInput");
-    const langBar = document.getElementById("langBar");
-    const presetsBar = document.getElementById("presetsBar");
-    const fieldsGrid = document.getElementById("fieldsGrid");
-    const summaryEl = document.getElementById("summary");
-    const tzHintEl = document.getElementById("tzHint");
-    const errorEl = document.getElementById("error");
-    const noteEl = document.getElementById("note");
-    const runsListEl = document.getElementById("runsList");
-
-    function pad2(n) { return String(n).padStart(2, "0"); }
-
-    function parsePart(part, min, max, isDow = false) {
-      const values = new Set();
-      for (const rawChunk of part.split(",")) {
-        const chunk = rawChunk.trim();
-        if (!chunk) return null;
-        let base = chunk, step = 1;
-        if (chunk.includes("/")) {
-          const [b, s] = chunk.split("/");
-          if (!/^\d+$/.test(s)) return null;
-          step = Number(s);
-          if (step <= 0) return null;
-          base = b;
-        }
-        let start, end;
-        if (base === "*") {
-          start = min; end = max;
-        } else if (base.includes("-")) {
-          const [a, b] = base.split("-");
-          if (!/^\d+$/.test(a) || !/^\d+$/.test(b)) return null;
-          start = Number(a); end = Number(b);
-        } else {
-          if (!/^\d+$/.test(base)) return null;
-          start = Number(base);
-          end = chunk.includes("/") ? max : Number(base);
-        }
-        if (start < min || end > max || start > end) return null;
-        for (let i = start; i <= end; i += step) {
-          values.add(isDow && i === 7 ? 0 : i);
-        }
-      }
-      return values;
-    }
-
-    function describeCron(parts, sets, t) {
-      const [, , dom, mon, dow] = parts;
-      const [minSet, hourSet, domSet, monSet, dowSet] = sets;
-      const mins = [...minSet].sort((a, b) => a - b);
-      const hours = [...hourSet].sort((a, b) => a - b);
-
-      let timeStr;
-      if (hours.length === 24 && mins.length === 60) timeStr = t.everyMin;
-      else if (hours.length === 24 && mins.length === 1) timeStr = t.everyHourAt(pad2(mins[0]));
-      else if (mins.length === 1 && hours.length === 1) timeStr = t.atTimeUtc(pad2(hours[0]), pad2(mins[0]));
-      else timeStr = t.atSetsUtc(hours.join(", "), mins.map(pad2).join(", "));
-
-      let dateStr = t.everyDay;
-      if (dow !== "*" && dom === "*") {
-        const days = [...dowSet].sort((a, b) => a - b);
-        if (days.length === 1) dateStr = t.everyDow(t.days[days[0]]);
-        else if (days.join(",") === "1,2,3,4,5") dateStr = t.weekdays;
-        else dateStr = t.dowList(days.map((d) => t.daysShort[d]).join(", "));
-      } else if (dom !== "*" && dow === "*") {
-        dateStr = t.domList([...domSet].sort((a, b) => a - b).join(", "));
-      } else if (dom !== "*" && dow !== "*") {
-        dateStr = t.domOrDow(
-          [...domSet].sort((a, b) => a - b).join(","),
-          [...dowSet].sort((a, b) => a - b).map((d) => t.daysShort[d]).join(",")
-        );
-      }
-
-      const monthStr = mon === "*"
-        ? ""
-        : t.monthsPrefix([...monSet].sort((a, b) => a - b).map((x) => t.months[x]).join(", "));
-
-      return t.joinSummary(dateStr, timeStr, monthStr);
-    }
-
-    function getNextRuns(sets, count = 5) {
-      const [minSet, hourSet, domSet, monSet, dowSet] = sets;
-      const result = [];
-      const cur = new Date();
-      cur.setUTCSeconds(0, 0);
-      cur.setUTCMinutes(cur.getUTCMinutes() + 1);
-      for (let i = 0; i < 60 * 24 * 366 && result.length < count; i++) {
-        if (
-          monSet.has(cur.getUTCMonth() + 1) &&
-          domSet.has(cur.getUTCDate()) &&
-          dowSet.has(cur.getUTCDay()) &&
-          hourSet.has(cur.getUTCHours()) &&
-          minSet.has(cur.getUTCMinutes())
-        ) {
-          result.push(new Date(cur.getTime()));
-        }
-        cur.setUTCMinutes(cur.getUTCMinutes() + 1);
-      }
-      return result;
-    }
-
-    function renderLangBar() {
-      langBar.innerHTML = Object.entries(I18N).map(([code, cfg]) =>
-        `<button class="lang-btn ${code === currentLang ? "active" : ""}" data-lang="${code}">${cfg.name}</button>`
-      ).join("");
-      langBar.querySelectorAll("button").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          currentLang = btn.dataset.lang;
-          render();
-        });
-      });
-    }
-
-    function renderPresets(t) {
-      presetsBar.innerHTML = t.presets.map((p) =>
-        `<button data-cron="${p.cron}">${p.label}</button>`
-      ).join("");
-      presetsBar.querySelectorAll("button").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          cronInput.value = btn.dataset.cron;
-          render();
-        });
-      });
-    }
-
-    function render() {
-      const t = I18N[currentLang];
-      document.documentElement.lang = currentLang;
-      document.documentElement.dir = t.dir;
-      document.getElementById("title").textContent = t.title;
-      document.getElementById("subtitle").textContent = t.subtitle;
-      document.getElementById("nextRunsLabel").textContent = t.nextRuns;
-      renderLangBar();
-      renderPresets(t);
-
-      const raw = cronInput.value.trim().replace(/\s+/g, " ");
-      const parts = raw.split(" ");
-      errorEl.textContent = "";
-      noteEl.textContent = "";
-      runsListEl.innerHTML = "";
-      tzHintEl.textContent = "";
-
-      if (parts.length !== 5) {
-        summaryEl.textContent = "";
-        errorEl.textContent = t.errFields(parts.length);
-        fieldsGrid.innerHTML = "";
-        return;
-      }
-
-      const sets = [
-        parsePart(parts[0], 0, 59, false),
-        parsePart(parts[1], 0, 23, false),
-        parsePart(parts[2], 1, 31, false),
-        parsePart(parts[3], 1, 12, false),
-        parsePart(parts[4], 0, 7, true)
-      ];
-
-      fieldsGrid.innerHTML = t.fields.map((lbl, idx) =>
-        `<div class="field"><div class="val">${parts[idx]}</div><div class="lbl">${lbl}</div></div>`
-      ).join("");
-
-      if (sets.some((s) => !s)) {
-        summaryEl.textContent = "";
-        errorEl.textContent = t.errInvalid;
-        return;
-      }
-
-      summaryEl.textContent = describeCron(parts, sets, t);
-      if (parts[0].startsWith("*/") && Number(parts[0].slice(2)) < 5) {
-        noteEl.textContent = t.warnFast;
-      }
-
-      const runs = getNextRuns(sets, 5);
-      if (!runs.length) {
-        runsListEl.innerHTML = `<li>${t.noRuns}</li>`;
-        return;
-      }
-
-      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-      tzHintEl.textContent = t.tzHint(tz);
-
-      runsListEl.innerHTML = runs.map((d) => {
-        const utcStr = d.toISOString().replace("T", " ").slice(0, 16) + " UTC";
-        const localStr = d.toLocaleString(t.locale, {
-          year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit"
-        });
-        return `<li><code>${utcStr}</code> → ${t.localLabel}: <strong>${localStr}</strong></li>`;
-      }).join("");
-    }
-
-    cronInput.addEventListener("input", render);
-    render();
-  </script>
+  <script src="js/i18n.js"></script>
+  <script src="js/cron.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>

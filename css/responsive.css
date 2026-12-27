@@ -1,0 +1,46 @@
+/* Responsive rules. */
+
+@media (max-width: 768px) {
+  .fields {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .field:last-child {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 544px) {
+  .fields {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .field:last-child {
+    grid-column: auto;
+  }
+
+  .page-head h1 {
+    font-size: 20px;
+  }
+
+  .input-row {
+    flex-wrap: wrap;
+  }
+
+  .input-row .btn {
+    flex: 1;
+  }
+
+  .header-inner {
+    padding-block: 10px;
+  }
+
+  .brand-pill {
+    display: none;
+  }
+
+  .runs-list .run-relative {
+    margin-inline-start: 0;
+    width: 100%;
+  }
+}
