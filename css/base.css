@@ -14,7 +14,8 @@ body {
   font-size: 16px;
   line-height: 1.5;
   color: var(--text-default);
-  background: var(--bg-canvas);
+  /* GitHub-style gray canvas; content Boxes sit on top of it. */
+  background: var(--bg-canvas-inset);
 }
 
 h1,

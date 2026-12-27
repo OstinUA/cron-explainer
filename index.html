@@ -36,11 +36,22 @@
 
       <!-- Top-right controls: language switcher, theme switcher, repository link -->
       <div class="header-actions">
-        <label class="header-control" for="langSelect">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM5.78 8.75a9.64 9.64 0 0 0 1.363 4.177c.255.426.542.832.857 1.215.245-.296.551-.705.857-1.215A9.64 9.64 0 0 0 10.22 8.75Zm4.44-1.5a9.64 9.64 0 0 0-1.363-4.177c-.307-.51-.612-.919-.857-1.215a9.927 9.927 0 0 0-.857 1.215A9.64 9.64 0 0 0 5.78 7.25Zm-2.609.75a10.27 10.27 0 0 1-.548-3.508h2.182a10.27 10.27 0 0 1-.548 3.508ZM3 8a5 5 0 0 0 1.557 3.243A11.4 11.4 0 0 1 3.4 8H3Zm.4-1.5A11.4 11.4 0 0 1 4.557 4.757 5 5 0 0 0 3 8Zm8.6 0-.0013.031A11.4 11.4 0 0 1 12.6 6.5Zm-.4 1.5a11.4 11.4 0 0 1-1.157 3.243A5 5 0 0 0 13 8Z"/></svg>
-          <span class="sr-only" id="langLabel">Language</span>
-          <select class="header-select" id="langSelect" aria-label="Language"></select>
-        </label>
+        <div class="lang-switch" id="langSwitch">
+          <button
+            type="button"
+            class="header-lang-btn"
+            id="langButton"
+            aria-haspopup="true"
+            aria-expanded="false"
+            aria-controls="langMenu"
+            aria-label="Language"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM5.78 8.75a9.64 9.64 0 0 0 1.363 4.177c.255.426.542.832.857 1.215.245-.296.551-.705.857-1.215A9.64 9.64 0 0 0 10.22 8.75Zm4.44-1.5a9.64 9.64 0 0 0-1.363-4.177c-.307-.51-.612-.919-.857-1.215a9.927 9.927 0 0 0-.857 1.215A9.64 9.64 0 0 0 5.78 7.25Zm-2.609.75a10.27 10.27 0 0 1-.548-3.508h2.182a10.27 10.27 0 0 1-.548 3.508ZM3 8a5 5 0 0 0 1.557 3.243A11.4 11.4 0 0 1 3.4 8H3Zm.4-1.5A11.4 11.4 0 0 1 4.557 4.757 5 5 0 0 0 3 8Zm8.6 0-.0013.031A11.4 11.4 0 0 1 12.6 6.5Zm-.4 1.5a11.4 11.4 0 0 1-1.157 3.243A5 5 0 0 0 13 8Z"/></svg>
+            <span id="langButtonText">English</span>
+            <svg class="lang-chevron" width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M12.78 5.22a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L3.22 6.28a.75.75 0 0 1 1.06-1.06L8 8.94l3.72-3.72a.75.75 0 0 1 1.06 0Z"/></svg>
+          </button>
+          <div class="lang-menu" id="langMenu" role="menu" aria-label="Language" hidden></div>
+        </div>
 
         <label class="header-control" for="themeSelect">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0Zm4.97 7.5a4.981 4.981 0 0 0-3.47-4.94 5.998 5.998 0 0 1 0 9.88 4.981 4.981 0 0 0 3.47-4.94Zm-9.94 0a4.981 4.981 0 0 1 3.47-4.94 5.998 5.998 0 0 0 0 9.88 4.981 4.981 0 0 1-3.47-4.94Z"/></svg>
@@ -63,70 +74,145 @@
       </div>
     </div>
 
-    <section class="Box" aria-labelledby="inputLabel">
-      <div class="Box-body Box-body-spaced">
-        <label class="form-label" for="cronInput" id="inputLabel">Cron expression</label>
-        <div class="input-row">
-          <input
-            class="form-control"
-            id="cronInput"
-            type="text"
-            value="0 9 * * 1"
-            placeholder="0 9 * * 1"
-            autocomplete="off"
-            autocapitalize="off"
-            autocorrect="off"
-            spellcheck="false"
-            dir="ltr"
-          />
-          <button class="btn btn-primary" id="copyCronBtn" type="button">Copy expression</button>
-        </div>
-        <p class="hint" id="inputHint"></p>
-
-        <div class="fields" id="fieldsGrid"></div>
-
-        <p class="presets-label" id="presetsLabel">Presets</p>
-        <div class="presets" id="presetsBar"></div>
-      </div>
-    </section>
-
-    <section class="Box" aria-labelledby="nextRunsLabel">
-      <div class="Box-header">
-        <span id="nextRunsLabel">Next runs</span>
-        <label class="runs-count" for="runsCountSelect">
-          <span id="runsCountLabel">Runs</span>
-          <select class="form-control select-control" id="runsCountSelect">
-            <option value="5" selected>5</option>
-            <option value="10">10</option>
-            <option value="20">20</option>
-          </select>
-        </label>
-      </div>
-      <div class="Box-body">
-        <div class="flash flash-success" id="summaryBox" aria-live="polite">
-          <div class="summary" id="summary"></div>
-          <div class="tz-hint" id="tzHint"></div>
-        </div>
-
-        <div class="flash flash-danger" id="errorBox" role="alert" hidden>
-          <span id="errorText"></span>
-        </div>
-
-        <div class="flash flash-warning" id="noteBox" hidden>
-          <span id="noteText"></span>
-        </div>
-
-        <ul class="runs-list" id="runsList"></ul>
-
-        <div class="snippet" id="yamlSection" hidden>
-          <div class="snippet-head">
-            <span id="yamlTitle">GitHub Actions YAML</span>
-            <button class="btn btn-small" id="copyYamlBtn" type="button">Copy</button>
+    <div class="layout">
+      <div class="layout-main">
+        <!-- Step 1: the expression -->
+        <section class="Box" aria-labelledby="inputLabel">
+          <div class="Box-header">
+            <span class="header-title-wrap">
+              <span class="step-badge" aria-hidden="true">1</span>
+              <span id="inputLabel">Cron expression</span>
+            </span>
           </div>
-          <pre><code id="yamlCode"></code></pre>
-        </div>
+          <div class="Box-body">
+            <label class="sr-only" for="cronInput" id="inputLabelSr">Cron expression</label>
+            <div class="input-row input-row-first">
+              <input
+                class="form-control"
+                id="cronInput"
+                type="text"
+                value="0 9 * * 1"
+                placeholder="0 9 * * 1"
+                autocomplete="off"
+                autocapitalize="off"
+                autocorrect="off"
+                spellcheck="false"
+                dir="ltr"
+              />
+              <button class="btn btn-primary" id="copyCronBtn" type="button">Copy expression</button>
+            </div>
+            <p class="hint" id="inputHint"></p>
+
+            <p class="clock-line">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0Zm.5 4.75a.75.75 0 0 0-1.5 0v3.5c0 .414.336.75.75.75h2.5a.75.75 0 0 0 0-1.5H8.5V4.75Z"/></svg>
+              <span id="nowLabel">Now</span>
+              <code id="nowUtc" dir="ltr"></code>
+              <span aria-hidden="true">·</span>
+              <code id="nowLocal"></code>
+            </p>
+
+            <div class="fields" id="fieldsGrid"></div>
+          </div>
+        </section>
+
+        <!-- Step 2: what it means -->
+        <section class="Box" aria-labelledby="meaningLabel">
+          <div class="Box-header">
+            <span class="header-title-wrap">
+              <span class="step-badge" aria-hidden="true">2</span>
+              <span id="meaningLabel">What it means</span>
+            </span>
+          </div>
+          <div class="Box-body">
+            <div id="meaningContent" aria-live="polite">
+              <p class="summary-big" id="summary"></p>
+              <p class="tz-hint" id="tzHint"></p>
+            </div>
+
+            <div class="flash flash-danger" id="errorBox" role="alert" hidden>
+              <span id="errorText"></span>
+            </div>
+
+            <div class="flash flash-warning" id="noteBox" hidden>
+              <span id="noteText"></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Step 3: next runs + YAML -->
+        <section class="Box" aria-labelledby="nextRunsLabel">
+          <div class="Box-header">
+            <span class="header-title-wrap">
+              <span class="step-badge" aria-hidden="true">3</span>
+              <span id="nextRunsLabel">Next runs</span>
+            </span>
+            <label class="runs-count" for="runsCountSelect">
+              <span id="runsCountLabel">Runs</span>
+              <select class="form-control select-control" id="runsCountSelect">
+                <option value="5" selected>5</option>
+                <option value="10">10</option>
+                <option value="20">20</option>
+              </select>
+            </label>
+          </div>
+          <div class="Box-body">
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th scope="col" dir="ltr">UTC</th>
+                    <th scope="col" id="thLocal">Local</th>
+                    <th scope="col" id="thRelative">Relative</th>
+                  </tr>
+                </thead>
+                <tbody id="runsBody"></tbody>
+              </table>
+            </div>
+
+            <div class="snippet" id="yamlSection" hidden>
+              <div class="file-box">
+                <div class="file-head">
+                  <span id="yamlTitle">GitHub Actions YAML</span>
+                  <button class="btn btn-small" id="copyYamlBtn" type="button">Copy</button>
+                </div>
+                <pre><code id="yamlCode"></code></pre>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
-    </section>
+
+      <aside class="layout-side">
+        <section class="Box" aria-labelledby="presetsLabel">
+          <div class="Box-header">
+            <span id="presetsLabel">Presets</span>
+          </div>
+          <div class="Box-body">
+            <div class="presets-list" id="presetsBar"></div>
+          </div>
+        </section>
+
+        <section class="Box" aria-labelledby="syntaxTitle">
+          <div class="Box-header">
+            <span id="syntaxTitle">Syntax reference</span>
+          </div>
+          <div class="Box-body">
+            <div class="table-wrap">
+              <table class="table table-sm">
+                <thead>
+                  <tr>
+                    <th scope="col" id="syntaxField">Field</th>
+                    <th scope="col" id="syntaxValues">Values</th>
+                  </tr>
+                </thead>
+                <tbody id="syntaxBody"></tbody>
+              </table>
+            </div>
+            <p class="hint" dir="ltr"><code>*</code> all · <code>,</code> list · <code>-</code> range · <code>/</code> step</p>
+          </div>
+        </section>
+      </aside>
+    </div>
   </main>
 
   <footer class="footer">

@@ -3,6 +3,12 @@
  * (cron expression, language, theme, runs count) in sync with the URL
  * query string and localStorage. All cron logic lives in js/cron.js,
  * all strings in js/i18n.js.
+ *
+ * Page structure follows the task flow:
+ *   1. Cron expression (+ field breakdown and live UTC/local clock)
+ *   2. What it means (plain-language sentence)
+ *   3. Next runs (table) and the GitHub Actions YAML snippet
+ * with presets and a syntax reference in the sidebar.
  */
 (function () {
   "use strict";
@@ -19,6 +25,7 @@
 
   var DEFAULT_CRON = "0 9 * * 1";
   var RUN_COUNTS = [5, 10, 20];
+  var FIELD_RANGES = ["0-59", "0-23", "1-31", "1-12 / JAN-DEC", "0-7 / SUN-SAT"];
 
   /* ---------- storage helpers (localStorage may be unavailable) ---------- */
 
@@ -87,12 +94,14 @@
 
   var el = {};
   [
-    "title", "subtitle", "inputLabel", "inputHint", "cronInput", "copyCronBtn",
-    "fieldsGrid", "presetsLabel", "presetsBar", "nextRunsLabel", "runsCountLabel",
-    "runsCountSelect", "summaryBox", "summary", "tzHint", "errorBox", "errorText",
-    "noteBox", "noteText", "runsList", "yamlSection", "yamlTitle", "yamlCode",
-    "copyYamlBtn", "langSelect", "langLabel", "themeSelect", "themeLabel",
-    "footerNote", "brandTitle"
+    "title", "subtitle", "inputLabel", "inputLabelSr", "inputHint", "cronInput",
+    "copyCronBtn", "fieldsGrid", "presetsLabel", "presetsBar", "meaningLabel",
+    "meaningContent", "summary", "tzHint", "errorBox", "errorText", "noteBox",
+    "noteText", "nextRunsLabel", "runsCountLabel", "runsCountSelect", "thLocal",
+    "thRelative", "runsBody", "yamlSection", "yamlTitle", "yamlCode", "copyYamlBtn",
+    "langButton", "langButtonText", "langMenu", "langSwitch", "themeSelect",
+    "themeLabel", "footerNote", "brandTitle", "nowLabel", "nowUtc", "nowLocal",
+    "syntaxTitle", "syntaxField", "syntaxValues", "syntaxBody"
   ].forEach(function (id) {
     el[id] = document.getElementById(id);
   });
@@ -181,18 +190,95 @@
     return ["on:", "  schedule:", "    - cron: '" + cron + "'"].join("\n");
   }
 
-  /* ---------- rendering ---------- */
+  function normalizedInput() {
+    return el.cronInput.value.trim().replace(/\s+/g, " ");
+  }
 
-  function renderLanguageOptions() {
-    el.langSelect.innerHTML = "";
-    Object.keys(I18N).forEach(function (code) {
-      var option = document.createElement("option");
-      option.value = code;
-      option.textContent = I18N[code].name;
-      if (code === state.lang) option.selected = true;
-      el.langSelect.appendChild(option);
+  /* ---------- live clock (current UTC and local time) ---------- */
+
+  function updateClock() {
+    if (!el.nowUtc || !el.nowLocal) return;
+    var t = I18N[state.lang];
+    var now = new Date();
+    el.nowUtc.textContent = now.toISOString().replace("T", " ").slice(0, 19) + " UTC";
+    el.nowLocal.textContent = now.toLocaleString(t.locale, {
+      day: "2-digit", month: "2-digit", year: "numeric",
+      hour: "2-digit", minute: "2-digit", second: "2-digit"
     });
   }
+
+  /* ---------- language dropdown (top-right of the header) ---------- */
+
+  function setLangMenuOpen(open) {
+    el.langMenu.hidden = !open;
+    el.langButton.setAttribute("aria-expanded", String(open));
+  }
+
+  function langMenuIsOpen() {
+    return !el.langMenu.hidden;
+  }
+
+  function renderLanguageMenu() {
+    el.langMenu.innerHTML = "";
+    Object.keys(I18N).forEach(function (code) {
+      var item = document.createElement("button");
+      item.type = "button";
+      item.className = "lang-item";
+      item.setAttribute("role", "menuitemradio");
+      item.setAttribute("aria-checked", String(code === state.lang));
+      item.dataset.lang = code;
+
+      var name = document.createElement("span");
+      name.textContent = I18N[code].name;
+      var check = document.createElement("span");
+      check.className = "lang-check";
+      check.setAttribute("aria-hidden", "true");
+      check.textContent = "✓";
+
+      item.appendChild(name);
+      item.appendChild(check);
+      item.addEventListener("click", function () {
+        state.lang = code;
+        setLangMenuOpen(false);
+        render();
+        el.langButton.focus();
+      });
+      el.langMenu.appendChild(item);
+    });
+  }
+
+  el.langButton.addEventListener("click", function () {
+    setLangMenuOpen(!langMenuIsOpen());
+  });
+
+  document.addEventListener("click", function (event) {
+    if (langMenuIsOpen() && !el.langSwitch.contains(event.target)) {
+      setLangMenuOpen(false);
+    }
+  });
+
+  el.langMenu.addEventListener("keydown", function (event) {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    var items = Array.prototype.slice.call(el.langMenu.querySelectorAll(".lang-item"));
+    var index = items.indexOf(document.activeElement);
+    var next;
+    if (event.key === "ArrowDown") {
+      next = index === -1 ? 0 : (index + 1) % items.length;
+    } else {
+      next = index <= 0 ? items.length - 1 : index - 1;
+    }
+    items[next].focus();
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && langMenuIsOpen()) {
+      setLangMenuOpen(false);
+      el.langButton.focus();
+    }
+  });
+
+  /* ---------- rendering ---------- */
 
   function renderThemeOptions(t) {
     el.themeSelect.innerHTML = "";
@@ -216,13 +302,21 @@
     el.title.textContent = t.title;
     el.subtitle.textContent = t.subtitle;
     el.inputLabel.textContent = t.inputLabel;
+    el.inputLabelSr.textContent = t.inputLabel;
     el.inputHint.textContent = t.inputHint;
+    el.nowLabel.textContent = t.nowLabel;
+    el.meaningLabel.textContent = t.meaningTitle;
     el.presetsLabel.textContent = t.presetsLabel;
     el.nextRunsLabel.textContent = t.nextRuns;
     el.runsCountLabel.textContent = t.runsCountLabel;
+    el.thLocal.textContent = t.localLabel;
+    el.thRelative.textContent = t.relativeLabel;
+    el.syntaxTitle.textContent = t.syntaxTitle;
+    el.syntaxField.textContent = t.syntaxField;
+    el.syntaxValues.textContent = t.syntaxValues;
     el.yamlTitle.textContent = t.yamlTitle;
-    el.langLabel.textContent = t.languageLabel;
-    el.langLabel.setAttribute("aria-label", t.languageLabel);
+    el.langButtonText.textContent = t.name;
+    el.langButton.setAttribute("aria-label", t.languageLabel + ": " + t.name);
     el.themeLabel.textContent = t.themeLabel;
     el.themeLabel.setAttribute("aria-label", t.themeLabel);
     el.footerNote.textContent = t.footerNote;
@@ -232,21 +326,52 @@
     el.copyYamlBtn.dataset.label = t.copy;
     el.cronInput.setAttribute("aria-label", t.inputLabel);
     renderThemeOptions(t);
+    renderLanguageMenu();
+    updateClock();
+  }
+
+  function renderSyntax(t) {
+    el.syntaxBody.innerHTML = "";
+    t.fields.forEach(function (label, idx) {
+      var row = document.createElement("tr");
+
+      var fieldCell = document.createElement("td");
+      fieldCell.textContent = label;
+
+      var valuesCell = document.createElement("td");
+      var code = document.createElement("code");
+      code.textContent = FIELD_RANGES[idx];
+      valuesCell.appendChild(code);
+
+      row.appendChild(fieldCell);
+      row.appendChild(valuesCell);
+      el.syntaxBody.appendChild(row);
+    });
   }
 
   function renderPresets(t) {
     el.presetsBar.innerHTML = "";
+    var current = normalizedInput();
     t.presets.forEach(function (preset) {
       var btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "btn preset-btn";
-      btn.textContent = preset.label;
-      btn.title = preset.cron;
+      btn.className = "btn preset-item" + (preset.cron === current ? " is-active" : "");
+      btn.setAttribute("aria-pressed", String(preset.cron === current));
       btn.setAttribute("aria-label", preset.label + " — " + preset.cron);
+
+      var label = document.createElement("span");
+      label.textContent = preset.label;
+      var cron = document.createElement("span");
+      cron.className = "preset-cron";
+      cron.textContent = preset.cron;
+
+      btn.appendChild(label);
+      btn.appendChild(cron);
       btn.addEventListener("click", function () {
         el.cronInput.value = preset.cron;
         render();
         el.cronInput.focus();
+        el.cronInput.select();
       });
       el.presetsBar.appendChild(btn);
     });
@@ -264,6 +389,11 @@
       var card = document.createElement("div");
       card.className = "field" + (valid === false && parsed.sets ? " is-invalid" : "");
 
+      var index = document.createElement("span");
+      index.className = "field-index";
+      index.setAttribute("aria-hidden", "true");
+      index.textContent = String(idx + 1);
+
       var val = document.createElement("div");
       val.className = "val";
       val.textContent = part;
@@ -272,6 +402,7 @@
       lbl.className = "lbl";
       lbl.textContent = t.fields[idx] || "";
 
+      card.appendChild(index);
       card.appendChild(val);
       card.appendChild(lbl);
 
@@ -289,18 +420,62 @@
   function showError(message) {
     el.errorBox.hidden = false;
     el.errorText.textContent = message;
-    el.summaryBox.hidden = true;
+    el.meaningContent.hidden = true;
     el.noteBox.hidden = true;
     el.yamlSection.hidden = true;
-    el.runsList.innerHTML = "";
+    el.runsBody.innerHTML = "";
+  }
+
+  function renderRuns(t, parsed) {
+    var runs = Cron.getNextRuns(parsed, state.count);
+    el.runsBody.innerHTML = "";
+
+    if (!runs.length) {
+      var emptyRow = document.createElement("tr");
+      var emptyCell = document.createElement("td");
+      emptyCell.colSpan = 3;
+      emptyCell.className = "runs-empty";
+      emptyCell.textContent = t.noRuns;
+      emptyRow.appendChild(emptyCell);
+      el.runsBody.appendChild(emptyRow);
+      return;
+    }
+
+    runs.forEach(function (date) {
+      var row = document.createElement("tr");
+
+      var utcCell = document.createElement("td");
+      var utc = document.createElement("code");
+      utc.className = "run-time";
+      utc.setAttribute("dir", "ltr");
+      utc.textContent = date.toISOString().replace("T", " ").slice(0, 16) + " UTC";
+      utcCell.appendChild(utc);
+
+      var localCell = document.createElement("td");
+      localCell.className = "run-local";
+      localCell.textContent = date.toLocaleString(t.locale, {
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit"
+      });
+
+      var relCell = document.createElement("td");
+      relCell.className = "run-relative";
+      relCell.textContent = relativeLabel(date, t.locale);
+
+      row.appendChild(utcCell);
+      row.appendChild(localCell);
+      row.appendChild(relCell);
+      el.runsBody.appendChild(row);
+    });
   }
 
   function render() {
     var t = I18N[state.lang];
     renderStaticTexts(t);
+    renderSyntax(t);
     renderPresets(t);
 
-    var raw = el.cronInput.value.trim().replace(/\s+/g, " ");
+    var raw = normalizedInput();
     var parsed = Cron.parseCronExpression(raw);
 
     storageSet(STORAGE_KEYS.lang, state.lang);
@@ -313,7 +488,7 @@
 
     el.errorBox.hidden = true;
     el.noteBox.hidden = true;
-    el.summaryBox.hidden = true;
+    el.meaningContent.hidden = true;
     el.yamlSection.hidden = true;
     el.cronInput.removeAttribute("aria-invalid");
 
@@ -332,7 +507,7 @@
     }
 
     /* Valid expression. */
-    el.summaryBox.hidden = false;
+    el.meaningContent.hidden = false;
     el.summary.textContent = Cron.describeCron(parsed, t);
 
     var tz = "";
@@ -349,44 +524,9 @@
     }
 
     el.yamlSection.hidden = false;
-    var cronText = parsed.parts.join(" ");
-    el.yamlCode.textContent = buildYaml(cronText);
+    el.yamlCode.textContent = buildYaml(parsed.parts.join(" "));
 
-    var runs = Cron.getNextRuns(parsed, state.count);
-    el.runsList.innerHTML = "";
-
-    if (!runs.length) {
-      var empty = document.createElement("li");
-      empty.className = "runs-empty";
-      empty.textContent = t.noRuns;
-      el.runsList.appendChild(empty);
-      return;
-    }
-
-    runs.forEach(function (date) {
-      var li = document.createElement("li");
-
-      var utc = document.createElement("code");
-      utc.className = "run-time";
-      utc.textContent = date.toISOString().replace("T", " ").slice(0, 16) + " UTC";
-
-      var local = document.createElement("span");
-      local.className = "run-local";
-      var localStr = date.toLocaleString(t.locale, {
-        year: "numeric", month: "2-digit", day: "2-digit",
-        hour: "2-digit", minute: "2-digit"
-      });
-      local.textContent = t.localLabel + ": " + localStr;
-
-      var rel = document.createElement("span");
-      rel.className = "run-relative";
-      rel.textContent = relativeLabel(date, t.locale);
-
-      li.appendChild(utc);
-      li.appendChild(local);
-      li.appendChild(rel);
-      el.runsList.appendChild(li);
-    });
+    renderRuns(t, parsed);
   }
 
   /* ---------- events ---------- */
@@ -395,11 +535,6 @@
   el.cronInput.addEventListener("input", function () {
     window.clearTimeout(debounceTimer);
     debounceTimer = window.setTimeout(render, 120);
-  });
-
-  el.langSelect.addEventListener("change", function () {
-    state.lang = el.langSelect.value;
-    render();
   });
 
   el.themeSelect.addEventListener("change", function () {
@@ -414,7 +549,7 @@
   });
 
   el.copyCronBtn.addEventListener("click", function () {
-    copyText(el.cronInput.value.trim().replace(/\s+/g, " "), el.copyCronBtn);
+    copyText(normalizedInput(), el.copyCronBtn);
   });
 
   el.copyYamlBtn.addEventListener("click", function () {
@@ -444,9 +579,9 @@
     var fromUrl = urlParams.get("cron");
     var fromStorage = storageGet(STORAGE_KEYS.cron);
     el.cronInput.value = fromUrl || fromStorage || DEFAULT_CRON;
-    renderLanguageOptions();
     el.runsCountSelect.value = String(state.count);
     applyTheme();
     render();
+    window.setInterval(updateClock, 1000);
   })();
 })();

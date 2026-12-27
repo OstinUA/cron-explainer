@@ -1,7 +1,7 @@
 /* Page layout: GitHub-style global header, centered container, footer. */
 
 .container {
-  max-width: 1012px;
+  max-width: 1280px;
   margin-inline: auto;
   padding-inline: 16px;
 }
@@ -104,6 +104,38 @@
   background: var(--bg-canvas);
 }
 
+/* Language dropdown button in the header (menu itself is in components.css) */
+.header-lang-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 5px 10px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-on-header);
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border-header);
+  border-radius: var(--radius);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.header-lang-btn:hover {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-color: var(--text-on-header-muted);
+}
+
+.header-lang-btn .lang-chevron {
+  color: var(--text-on-header-muted);
+  transition: transform 120ms ease;
+}
+
+.header-lang-btn[aria-expanded="true"] .lang-chevron {
+  transform: rotate(180deg);
+}
+
 .header-link {
   display: inline-flex;
   align-items: center;
@@ -127,6 +159,21 @@
   display: grid;
   gap: 16px;
   padding-block: 24px 32px;
+}
+
+/* Two-column layout: main steps column + sticky sidebar (see responsive.css) */
+.layout {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+.layout-main,
+.layout-side {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
 }
 
 .page-head {

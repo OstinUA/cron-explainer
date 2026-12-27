@@ -1,5 +1,17 @@
 /* Responsive rules. */
 
+/* Desktop: main column + sticky sidebar, GitHub-docs style */
+@media (min-width: 1024px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 330px;
+  }
+
+  .layout-side {
+    position: sticky;
+    top: 24px;
+  }
+}
+
 @media (max-width: 768px) {
   .fields {
     grid-template-columns: repeat(3, 1fr);
@@ -39,8 +51,14 @@
     display: none;
   }
 
-  .runs-list .run-relative {
-    margin-inline-start: 0;
-    width: 100%;
+  .summary-big {
+    font-size: 17px;
+  }
+}
+
+@media (max-width: 400px) {
+  /* Keep the language button compact on very narrow screens */
+  #langButtonText {
+    display: none;
   }
 }
