@@ -1,0 +1,98 @@
+/* Base element styles, loosely following Primer's base layer. */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text-default);
+  background: var(--bg-canvas);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--text-accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+code,
+pre {
+  font-family: var(--font-mono);
+  font-size: 85%;
+}
+
+code {
+  padding: 0.2em 0.4em;
+  margin: 0;
+  white-space: break-spaces;
+  background: var(--bg-canvas-inset);
+  border: 1px solid var(--border-muted);
+  border-radius: var(--radius);
+}
+
+pre {
+  margin: 0;
+  padding: 16px;
+  overflow-x: auto;
+  line-height: 1.45;
+  background: var(--bg-canvas-inset);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius);
+}
+
+pre code {
+  padding: 0;
+  margin: 0;
+  white-space: pre;
+  background: transparent;
+  border: 0;
+}
+
+::selection {
+  background: var(--bg-accent-subtle);
+}
+
+:focus-visible {
+  outline: 2px solid var(--border-accent);
+  outline-offset: 2px;
+}
+
+.muted {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
