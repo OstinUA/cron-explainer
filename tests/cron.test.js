@@ -164,6 +164,43 @@ test("hasSubFiveMinuteGap", () => {
   assert.equal(gap("0,3 * * * *"), true);
 });
 
+/* ---------------- simple patterns (quick builder) ---------------- */
+
+test("detectSimplePattern recognizes builder patterns", () => {
+  const detect = (expr) => Cron.detectSimplePattern(Cron.parseCronExpression(expr));
+  assert.deepEqual(detect("*/15 * * * *"), { mode: "everyMinutes", n: 15 });
+  assert.deepEqual(detect("* * * * *"), { mode: "everyMinutes", n: 1 });
+  assert.deepEqual(detect("30 */2 * * *"), { mode: "everyHours", n: 2, minute: 30 });
+  assert.deepEqual(detect("30 * * * *"), { mode: "everyHours", n: 1, minute: 30 });
+  assert.deepEqual(detect("30 6 * * *"), { mode: "daily", hour: 6, minute: 30 });
+  assert.deepEqual(detect("0 9 * * 1"), { mode: "weekly", hour: 9, minute: 0, dow: 1 });
+  assert.deepEqual(detect("0 9 * * MON"), { mode: "weekly", hour: 9, minute: 0, dow: 1 });
+  assert.deepEqual(detect("0 0 1 * *"), { mode: "monthly", hour: 0, minute: 0, day: 1 });
+  assert.deepEqual(detect("0 0 13 * 5"), { mode: "custom" });
+  assert.deepEqual(detect("0 9 * * 1-5"), { mode: "custom" });
+  assert.deepEqual(detect("99 * * * *"), { mode: "custom" });
+});
+
+test("buildSimplePattern round-trips through detectSimplePattern", () => {
+  const cases = [
+    ["everyMinutes", { n: 10 }],
+    ["everyMinutes", { n: 1 }],
+    ["everyHours", { n: 3, minute: 15 }],
+    ["everyHours", { n: 1, minute: 0 }],
+    ["daily", { time: "06:30" }],
+    ["weekly", { time: "09:00", dow: 5 }],
+    ["monthly", { time: "00:00", day: 15 }]
+  ];
+  for (const [mode, opts] of cases) {
+    const cron = Cron.buildSimplePattern(mode, opts);
+    assert.ok(cron, mode);
+    const detected = Cron.detectSimplePattern(Cron.parseCronExpression(cron));
+    assert.equal(detected.mode, mode, cron);
+  }
+  assert.equal(Cron.buildSimplePattern("daily", { time: "06:30" }), "30 6 * * *");
+  assert.equal(Cron.buildSimplePattern("custom", {}), null);
+});
+
 /* ---------------- i18n completeness ---------------- */
 
 test("every UI language defines the full dictionary shape", () => {
@@ -180,7 +217,10 @@ test("every UI language defines the full dictionary shape", () => {
     "copyCron", "yamlTitle", "footerNote",
     "errInvalid", "warnFast", "noRuns", "everyMin", "everyDay", "weekdays",
     "meaningTitle", "relativeLabel", "nowLabel",
-    "syntaxTitle", "syntaxField", "syntaxValues"
+    "syntaxTitle", "syntaxField", "syntaxValues",
+    "builderTitle", "builderMode", "modeCustom", "modeEveryMinutes",
+    "modeEveryHours", "modeDaily", "modeWeekly", "modeMonthly",
+    "builderEvery", "builderTime", "builderApply", "builderCustomHint"
   ];
 
   const reference = Object.keys(I18N.en).sort();

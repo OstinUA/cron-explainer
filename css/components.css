@@ -46,10 +46,11 @@
   width: 22px;
   height: 22px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
-  color: #ffffff;
-  background: var(--text-accent);
+  color: var(--text-muted);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-default);
   border-radius: 50%;
 }
 
@@ -109,7 +110,7 @@
 }
 
 .btn-primary {
-  color: #ffffff;
+  color: var(--text-on-primary);
   background-color: var(--bg-primary);
   border-color: rgba(27, 31, 36, 0.15);
 }
@@ -146,7 +147,7 @@
   background: var(--bg-canvas);
   border: 1px solid var(--border-default);
   border-radius: var(--radius);
-  box-shadow: 0 8px 24px rgba(140, 149, 159, 0.35);
+  box-shadow: 0 4px 16px rgba(31, 35, 40, 0.14);
 }
 
 .lang-item {
@@ -246,7 +247,7 @@
   flex: 1;
   min-width: 0;
   font-family: var(--font-mono);
-  font-size: 18px;
+  font-size: 16px;
   padding: 8px 12px;
 }
 
@@ -392,9 +393,9 @@
 
 /* Big plain-language sentence in the "What it means" section */
 .summary-big {
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.4;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
@@ -519,4 +520,50 @@
   font-size: 13px;
   font-weight: 400;
   color: var(--text-muted);
+}
+
+/* --- Quick builder: set the schedule with controls instead of typing --- */
+
+.builder {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-muted);
+}
+
+.builder-title {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.builder-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.builder-field {
+  display: grid;
+  gap: 4px;
+}
+
+.builder-field label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.builder-field .form-control {
+  width: auto;
+  min-width: 120px;
+}
+
+.builder-time {
+  font-family: var(--font-mono);
+  min-width: 132px;
+}
+
+.builder .hint {
+  margin-top: 8px;
 }
