@@ -31,6 +31,47 @@
   padding-top: 16px;
 }
 
+/* Numbered step headings ("1 Cron expression", "2 What it means", ...) */
+.header-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.step-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  color: #ffffff;
+  background: var(--text-accent);
+  border-radius: 50%;
+}
+
+/* Live clock line under the input */
+.clock-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.clock-line svg {
+  flex: none;
+}
+
+.input-row-first {
+  margin-top: 0;
+}
+
 /* --- Buttons --- */
 
 .btn {
@@ -87,17 +128,61 @@
   line-height: 18px;
 }
 
-/* Chip-like preset buttons */
-.preset-btn {
-  padding: 3px 10px;
-  font-size: 13px;
-  font-family: var(--font-mono);
-  border-radius: 999px;
+/* --- Language dropdown (top-right of the header) --- */
+
+.lang-switch {
+  position: relative;
 }
 
-.preset-btn:hover {
-  border-color: var(--border-accent);
+.lang-menu {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 8px);
+  z-index: 50;
+  min-width: 200px;
+  max-height: 320px;
+  padding: 8px 0;
+  overflow-y: auto;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(140, 149, 159, 0.35);
+}
+
+.lang-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  padding: 6px 16px;
+  font-family: inherit;
+  font-size: 14px;
+  text-align: start;
+  color: var(--text-default);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.lang-item:hover,
+.lang-item:focus-visible {
+  background: var(--bg-canvas-inset);
+  outline: none;
+}
+
+.lang-item[aria-checked="true"] {
+  font-weight: 600;
+}
+
+.lang-item .lang-check {
+  visibility: hidden;
   color: var(--text-accent);
+  font-weight: 700;
+}
+
+.lang-item[aria-checked="true"] .lang-check {
+  visibility: visible;
 }
 
 /* --- Forms --- */
@@ -191,11 +276,30 @@
 }
 
 .field {
+  position: relative;
   padding: 8px 10px;
   text-align: center;
   background: var(--bg-canvas-inset);
   border: 1px solid var(--border-default);
   border-radius: var(--radius);
+}
+
+.field-index {
+  position: absolute;
+  inset-inline-start: 6px;
+  top: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text-muted);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-default);
+  border-radius: 50%;
 }
 
 .field.is-invalid {
@@ -228,22 +332,29 @@
   overflow-wrap: anywhere;
 }
 
-/* --- Presets --- */
+/* --- Presets (sidebar list) --- */
 
-.presets-label {
-  margin-top: 16px;
-  margin-bottom: 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+.presets-list {
+  display: grid;
+  gap: 6px;
 }
 
-.presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.preset-item {
+  justify-content: space-between;
+  width: 100%;
+  padding: 6px 12px;
+  text-align: start;
+}
+
+.preset-item .preset-cron {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.preset-item.is-active {
+  border-color: var(--border-accent);
+  background: var(--bg-accent-subtle);
 }
 
 /* --- Flash / alert boxes --- */
@@ -279,19 +390,16 @@
   border-color: var(--border-danger);
 }
 
-.flash .summary {
-  font-size: 16px;
+/* Big plain-language sentence in the "What it means" section */
+.summary-big {
+  font-size: 20px;
   font-weight: 600;
-  color: var(--text-success);
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
-.flash-danger .summary {
-  color: var(--text-danger);
-}
-
-.flash .tz-hint {
-  margin-top: 2px;
+.tz-hint {
+  margin-top: 6px;
   font-size: 13px;
   color: var(--text-muted);
 }
@@ -300,48 +408,75 @@
   display: none !important;
 }
 
-/* --- Next runs list --- */
+/* --- Tables (next runs, syntax reference) --- */
 
-.runs-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius);
 }
 
-.runs-list li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  padding: 8px 4px;
-  border-bottom: 1px solid var(--border-muted);
+.table {
+  width: 100%;
+  border-collapse: collapse;
   font-size: 14px;
 }
 
-.runs-list li:last-child {
+.table th {
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: start;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  background: var(--bg-canvas-inset);
+  border-bottom: 1px solid var(--border-default);
+}
+
+.table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-muted);
+  vertical-align: baseline;
+}
+
+.table tbody tr:last-child td {
   border-bottom: 0;
 }
 
-.runs-list .run-time {
+.table tbody tr:hover {
+  background: var(--bg-canvas-inset);
+}
+
+.table-sm {
+  font-size: 13px;
+}
+
+.table-sm th,
+.table-sm td {
+  padding: 6px 10px;
+}
+
+.run-time {
   font-family: var(--font-mono);
   font-size: 13px;
   white-space: nowrap;
 }
 
-.runs-list .run-local {
+.run-local {
   font-weight: 600;
+  white-space: nowrap;
 }
 
-.runs-list .run-relative {
-  margin-inline-start: auto;
-  font-size: 12px;
+.run-relative {
+  font-size: 13px;
   color: var(--text-muted);
   white-space: nowrap;
 }
 
 .runs-empty {
   color: var(--text-muted);
-  font-size: 14px;
 }
 
 /* --- YAML snippet --- */
@@ -350,20 +485,31 @@
   margin-top: 16px;
 }
 
-.snippet-head {
+/* File-style box for the YAML snippet, like a GitHub code block */
+.file-box {
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.file-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 8px;
+  padding: 8px 12px;
   font-size: 14px;
   font-weight: 600;
+  background: var(--bg-canvas-inset);
+  border-bottom: 1px solid var(--border-default);
 }
 
-.snippet pre {
+.file-box pre {
   direction: ltr;
   text-align: left;
   font-size: 13px;
+  border: 0;
+  border-radius: 0;
 }
 
 .runs-count {

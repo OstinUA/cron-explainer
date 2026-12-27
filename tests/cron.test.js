@@ -178,7 +178,9 @@ test("every UI language defines the full dictionary shape", () => {
     "presetsLabel", "nextRuns", "runsCountLabel", "localLabel", "languageLabel",
     "themeLabel", "themeAuto", "themeLight", "themeDark", "copy", "copied",
     "copyCron", "yamlTitle", "footerNote",
-    "errInvalid", "warnFast", "noRuns", "everyMin", "everyDay", "weekdays"
+    "errInvalid", "warnFast", "noRuns", "everyMin", "everyDay", "weekdays",
+    "meaningTitle", "relativeLabel", "nowLabel",
+    "syntaxTitle", "syntaxField", "syntaxValues"
   ];
 
   const reference = Object.keys(I18N.en).sort();
