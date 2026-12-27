@@ -272,6 +272,104 @@
     return shown;
   }
 
+  /* ---------- Simple patterns for the quick builder UI ---------- */
+
+  function stepOf(part) {
+    var m = /^\*\/(\d+)$/.exec(part);
+    return m ? Number(m[1]) : null;
+  }
+
+  function singleNumber(part, set) {
+    if (!/^\d+$/.test(part)) return null;
+    return set && set.size === 1 ? Array.from(set)[0] : null;
+  }
+
+  /*
+   * Recognize the simple schedules the quick builder can represent:
+   * every N minutes, every N hours at minute M, daily/weekly/monthly
+   * at HH:MM. Anything else is reported as { mode: "custom" }.
+   */
+  function detectSimplePattern(parsed) {
+    var custom = { mode: "custom" };
+    if (!parsed || !parsed.sets || parsed.parts.length !== 5) return custom;
+    if (parsed.sets.some(function (s) { return s === null; })) return custom;
+
+    var parts = parsed.parts;
+    var sets = parsed.sets;
+    var minute = singleNumber(parts[0], sets[0]);
+    var hour = singleNumber(parts[1], sets[1]);
+    var domStar = parts[2] === "*";
+    var monStar = parts[3] === "*";
+    var dowStar = parts[4] === "*";
+
+    /* Every N minutes: */ 
+    if (parts[1] === "*" && domStar && monStar && dowStar) {
+      var minStep = stepOf(parts[0]);
+      if (parts[0] === "*") return { mode: "everyMinutes", n: 1 };
+      if (minStep !== null) return { mode: "everyMinutes", n: minStep };
+    }
+
+    /* Every N hours at minute M: */ 
+    if (domStar && monStar && dowStar && minute !== null) {
+      var hourStep = stepOf(parts[1]);
+      if (hourStep !== null) return { mode: "everyHours", n: hourStep, minute: minute };
+      if (parts[1] === "*") return { mode: "everyHours", n: 1, minute: minute };
+    }
+
+    /* Daily at HH:MM: */
+    if (domStar && monStar && dowStar && minute !== null && hour !== null) {
+      return { mode: "daily", hour: hour, minute: minute };
+    }
+
+    /* Weekly on one weekday at HH:MM: */
+    if (domStar && monStar && !dowStar && minute !== null && hour !== null && sets[4].size === 1) {
+      return { mode: "weekly", hour: hour, minute: minute, dow: Array.from(sets[4])[0] };
+    }
+
+    /* Monthly on one day at HH:MM: */
+    if (dowStar && monStar && !domStar && minute !== null && hour !== null && sets[2].size === 1) {
+      return { mode: "monthly", hour: hour, minute: minute, day: Array.from(sets[2])[0] };
+    }
+
+    return custom;
+  }
+
+  /* Build a cron string from a builder pattern. Returns null for custom. */
+  function buildSimplePattern(mode, opts) {
+    opts = opts || {};
+    function intOr(value, fallback) {
+      var n = Number(value);
+      return Number.isInteger(n) ? n : fallback;
+    }
+    switch (mode) {
+      case "everyMinutes": {
+        var nMin = Math.max(1, intOr(opts.n, 15));
+        return (nMin === 1 ? "*" : "*/" + nMin) + " * * * *";
+      }
+      case "everyHours": {
+        var nHour = Math.max(1, intOr(opts.n, 2));
+        var minute = Math.min(59, Math.max(0, intOr(opts.minute, 0)));
+        return minute + " " + (nHour === 1 ? "*" : "*/" + nHour) + " * * *";
+      }
+      case "daily":
+      case "weekly":
+      case "monthly": {
+        var time = String(opts.time || "09:00").split(":");
+        var hh = Math.min(23, Math.max(0, intOr(time[0], 9)));
+        var mm = Math.min(59, Math.max(0, intOr(time[1], 0)));
+        if (mode === "daily") return mm + " " + hh + " * * *";
+        if (mode === "weekly") {
+          var dow = Math.min(6, Math.max(0, intOr(opts.dow, 1)));
+          return mm + " " + hh + " * * " + dow;
+        }
+        var day = Math.min(31, Math.max(1, intOr(opts.day, 1)));
+        return mm + " " + hh + " " + day + " * *";
+      }
+      default:
+        return null;
+    }
+  }
+
   var api = {
     FIELD_DEFS: FIELD_DEFS,
     MONTH_NAMES: MONTH_NAMES,
@@ -284,6 +382,8 @@
     describeCron: describeCron,
     hasSubFiveMinuteGap: hasSubFiveMinuteGap,
     summarizeField: summarizeField,
+    detectSimplePattern: detectSimplePattern,
+    buildSimplePattern: buildSimplePattern,
     SEARCH_DAYS: SEARCH_DAYS
   };
 

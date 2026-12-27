@@ -103,6 +103,38 @@
             </div>
             <p class="hint" id="inputHint"></p>
 
+            <div class="builder">
+              <p class="builder-title" id="builderTitle">Quick builder</p>
+              <div class="builder-controls">
+                <div class="builder-field">
+                  <label for="builderMode" id="builderModeLabel">Pattern</label>
+                  <select id="builderMode" class="form-control select-control"></select>
+                </div>
+                <div class="builder-field" id="builderEveryWrap">
+                  <label for="builderEveryN" id="builderEveryLabel">Every</label>
+                  <select id="builderEveryN" class="form-control select-control"></select>
+                </div>
+                <div class="builder-field" id="builderMinuteWrap">
+                  <label for="builderMinute" id="builderMinuteLabel">Minute</label>
+                  <select id="builderMinute" class="form-control select-control"></select>
+                </div>
+                <div class="builder-field" id="builderTimeWrap">
+                  <label for="builderTime" id="builderTimeLabel">Time</label>
+                  <input type="time" id="builderTime" class="form-control builder-time" value="09:00" />
+                </div>
+                <div class="builder-field" id="builderWeekdayWrap">
+                  <label for="builderWeekday" id="builderWeekdayLabel">Day of week</label>
+                  <select id="builderWeekday" class="form-control select-control"></select>
+                </div>
+                <div class="builder-field" id="builderDayWrap">
+                  <label for="builderDay" id="builderDayLabel">Day of month</label>
+                  <select id="builderDay" class="form-control select-control"></select>
+                </div>
+                <button type="button" class="btn btn-primary" id="builderApply">Use this pattern</button>
+              </div>
+              <p class="hint" id="builderCustomHint" hidden></p>
+            </div>
+
             <p class="clock-line">
               <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0Zm.5 4.75a.75.75 0 0 0-1.5 0v3.5c0 .414.336.75.75.75h2.5a.75.75 0 0 0 0-1.5H8.5V4.75Z"/></svg>
               <span id="nowLabel">Now</span>

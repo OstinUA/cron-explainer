@@ -101,7 +101,12 @@
     "thRelative", "runsBody", "yamlSection", "yamlTitle", "yamlCode", "copyYamlBtn",
     "langButton", "langButtonText", "langMenu", "langSwitch", "themeSelect",
     "themeLabel", "footerNote", "brandTitle", "nowLabel", "nowUtc", "nowLocal",
-    "syntaxTitle", "syntaxField", "syntaxValues", "syntaxBody"
+    "syntaxTitle", "syntaxField", "syntaxValues", "syntaxBody",
+    "builderTitle", "builderModeLabel", "builderMode", "builderEveryWrap",
+    "builderEveryLabel", "builderEveryN", "builderMinuteWrap", "builderMinuteLabel",
+    "builderMinute", "builderTimeWrap", "builderTimeLabel", "builderTime",
+    "builderWeekdayWrap", "builderWeekdayLabel", "builderWeekday", "builderDayWrap",
+    "builderDayLabel", "builderDay", "builderApply", "builderCustomHint"
   ].forEach(function (id) {
     el[id] = document.getElementById(id);
   });
@@ -205,6 +210,86 @@
       day: "2-digit", month: "2-digit", year: "numeric",
       hour: "2-digit", minute: "2-digit", second: "2-digit"
     });
+  }
+
+  /* ---------- quick builder: set simple schedules with controls ---------- */
+
+  var BUILDER_MINUTE_STEPS = [1, 2, 5, 10, 15, 20, 30];
+  var BUILDER_HOUR_STEPS = [1, 2, 3, 4, 6, 8, 12];
+  var BUILDER_WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
+
+  function fillSelect(select, pairs, selected) {
+    select.innerHTML = "";
+    pairs.forEach(function (pair) {
+      var option = document.createElement("option");
+      option.value = pair[0];
+      option.textContent = pair[1];
+      if (pair[0] === selected) option.selected = true;
+      select.appendChild(option);
+    });
+  }
+
+  function ensureBuilderStaticOptions() {
+    if (!el.builderMinute.options.length) {
+      var minutes = [];
+      for (var m = 0; m < 60; m++) minutes.push([Cron.pad2(m), Cron.pad2(m)]);
+      fillSelect(el.builderMinute, minutes, "00");
+    }
+    if (!el.builderDay.options.length) {
+      var days = [];
+      for (var d = 1; d <= 31; d++) days.push([String(d), String(d)]);
+      fillSelect(el.builderDay, days, "1");
+    }
+  }
+
+  function syncBuilderVisibility(mode) {
+    el.builderEveryWrap.hidden = !(mode === "everyMinutes" || mode === "everyHours");
+    el.builderMinuteWrap.hidden = mode !== "everyHours";
+    el.builderTimeWrap.hidden = !(mode === "daily" || mode === "weekly" || mode === "monthly");
+    el.builderWeekdayWrap.hidden = mode !== "weekly";
+    el.builderDayWrap.hidden = mode !== "monthly";
+    el.builderApply.hidden = mode === "custom";
+    el.builderCustomHint.hidden = mode !== "custom";
+
+    var steps = mode === "everyHours" ? BUILDER_HOUR_STEPS : BUILDER_MINUTE_STEPS;
+    var current = el.builderEveryN.value;
+    fillSelect(
+      el.builderEveryN,
+      steps.map(function (n) { return [String(n), String(n)]; }),
+      steps.indexOf(Number(current)) !== -1 ? current : String(mode === "everyHours" ? 2 : 15)
+    );
+  }
+
+  /* Mirror the current expression into the builder controls. */
+  function renderBuilder(t, parsed) {
+    ensureBuilderStaticOptions();
+
+    var detected = Cron.detectSimplePattern(parsed);
+
+    fillSelect(el.builderMode, [
+      ["custom", t.modeCustom],
+      ["everyMinutes", t.modeEveryMinutes],
+      ["everyHours", t.modeEveryHours],
+      ["daily", t.modeDaily],
+      ["weekly", t.modeWeekly],
+      ["monthly", t.modeMonthly]
+    ], detected.mode);
+
+    syncBuilderVisibility(detected.mode);
+
+    fillSelect(
+      el.builderWeekday,
+      BUILDER_WEEKDAY_ORDER.map(function (dow) { return [String(dow), t.days[dow]]; }),
+      detected.dow !== undefined ? String(detected.dow) : el.builderWeekday.value
+    );
+
+    if (detected.n !== undefined) el.builderEveryN.value = String(detected.n);
+    if (detected.minute !== undefined) el.builderMinute.value = Cron.pad2(detected.minute);
+    if (detected.hour !== undefined) {
+      el.builderTime.value = Cron.pad2(detected.hour) + ":" + Cron.pad2(detected.minute);
+    }
+    if (detected.day !== undefined) el.builderDay.value = String(detected.day);
+    if (detected.dow !== undefined) el.builderWeekday.value = String(detected.dow);
   }
 
   /* ---------- language dropdown (top-right of the header) ---------- */
@@ -325,6 +410,16 @@
     el.copyYamlBtn.textContent = t.copy;
     el.copyYamlBtn.dataset.label = t.copy;
     el.cronInput.setAttribute("aria-label", t.inputLabel);
+    el.builderTitle.textContent = t.builderTitle;
+    el.builderModeLabel.textContent = t.builderMode;
+    el.builderEveryLabel.textContent = t.builderEvery;
+    el.builderMinuteLabel.textContent = t.fields[0];
+    el.builderTimeLabel.textContent = t.builderTime;
+    el.builderWeekdayLabel.textContent = t.fields[4];
+    el.builderDayLabel.textContent = t.fields[2];
+    el.builderApply.textContent = t.builderApply;
+    el.builderApply.dataset.label = t.builderApply;
+    el.builderCustomHint.textContent = t.builderCustomHint;
     renderThemeOptions(t);
     renderLanguageMenu();
     updateClock();
@@ -485,6 +580,7 @@
     syncStateToUrl();
 
     renderFields(t, parsed);
+    renderBuilder(t, parsed);
 
     el.errorBox.hidden = true;
     el.noteBox.hidden = true;
@@ -535,6 +631,23 @@
   el.cronInput.addEventListener("input", function () {
     window.clearTimeout(debounceTimer);
     debounceTimer = window.setTimeout(render, 120);
+  });
+
+  el.builderMode.addEventListener("change", function () {
+    syncBuilderVisibility(el.builderMode.value);
+  });
+
+  el.builderApply.addEventListener("click", function () {
+    var cron = Cron.buildSimplePattern(el.builderMode.value, {
+      n: el.builderEveryN.value,
+      minute: el.builderMinute.value,
+      time: el.builderTime.value,
+      dow: el.builderWeekday.value,
+      day: el.builderDay.value
+    });
+    if (!cron) return;
+    el.cronInput.value = cron;
+    render();
   });
 
   el.themeSelect.addEventListener("change", function () {

@@ -1,49 +1,51 @@
-/* GitHub Primer design tokens.
-   Light theme is the default; dark theme is applied via [data-theme="dark"]
-   on <html> by js/app.js (and by the inline bootstrap in index.html). */
+/* Design tokens in muted grays, following GitHub Primer's structure
+   but deliberately desaturated: no saturated blue/green, near-black
+   replaced by slate grays, softer borders and text.
+   Light theme is the default; dark theme via [data-theme="dark"]. */
 
 :root {
   color-scheme: light;
 
   /* Canvas */
   --bg-canvas: #ffffff;
-  --bg-canvas-inset: #f6f8fa;
-  --bg-header: #010409;
+  --bg-canvas-inset: #f3f4f6;
+  --bg-header: #3f4650;
 
   /* Components */
   --bg-box: #ffffff;
-  --bg-btn: #f6f8fa;
-  --bg-btn-hover: #eff1f3;
-  --bg-btn-active: #e6e8eb;
-  --bg-primary: #1f883d;
-  --bg-primary-hover: #1a7f37;
+  --bg-btn: #f3f4f6;
+  --bg-btn-hover: #e9ebee;
+  --bg-btn-active: #dee2e7;
+  --bg-primary: #343a40;
+  --bg-primary-hover: #24292f;
   --bg-input: #ffffff;
-  --bg-accent-subtle: #ddf4ff;
-  --bg-success-subtle: #dafbe1;
-  --bg-attention-subtle: #fff8c5;
-  --bg-danger-subtle: #ffebe9;
+  --bg-accent-subtle: #eceff2;
+  --bg-success-subtle: #eef1ee;
+  --bg-attention-subtle: #f6f2e4;
+  --bg-danger-subtle: #f6ecea;
 
   /* Borders */
-  --border-default: #d1d9e0;
-  --border-muted: #e3e8ee;
-  --border-accent: #0969da;
-  --border-success: #1a7f37;
-  --border-attention: #9a6700;
-  --border-danger: #cf222e;
-  --border-header: #3d444d;
+  --border-default: #d7dce1;
+  --border-muted: #e5e8eb;
+  --border-accent: #6e7a88;
+  --border-success: #71826f;
+  --border-attention: #96855c;
+  --border-danger: #b47a72;
+  --border-header: #5a626d;
 
   /* Text */
-  --text-default: #1f2328;
-  --text-muted: #59636e;
-  --text-accent: #0969da;
-  --text-success: #1a7f37;
-  --text-attention: #9a6700;
-  --text-danger: #cf222e;
-  --text-on-header: #ffffff;
-  --text-on-header-muted: #9ea7b3;
+  --text-default: #2b3138;
+  --text-muted: #767f89;
+  --text-accent: #4f6478;
+  --text-success: #4a6852;
+  --text-attention: #7d6c3c;
+  --text-danger: #a44a40;
+  --text-on-header: #f2f4f6;
+  --text-on-header-muted: #b9c0c8;
+  --text-on-primary: #ffffff;
 
-  /* Focus ring (Primer) */
-  --focus-ring: rgba(9, 105, 218, 0.3);
+  /* Focus ring */
+  --focus-ring: rgba(110, 122, 136, 0.35);
 
   /* Shape & type */
   --radius: 6px;
@@ -55,36 +57,39 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --bg-canvas: #0d1117;
-  --bg-canvas-inset: #010409;
-  --bg-header: #010409;
+  --bg-canvas: #272e36;
+  --bg-canvas-inset: #1f242b;
+  --bg-header: #1b1f24;
 
-  --bg-box: #0d1117;
-  --bg-btn: #21262d;
-  --bg-btn-hover: #292e36;
-  --bg-btn-active: #323a44;
-  --bg-primary: #238636;
-  --bg-primary-hover: #2ea043;
-  --bg-input: #0d1117;
-  --bg-accent-subtle: rgba(56, 139, 253, 0.15);
-  --bg-success-subtle: rgba(46, 160, 67, 0.15);
-  --bg-attention-subtle: rgba(210, 153, 34, 0.15);
-  --bg-danger-subtle: rgba(248, 81, 73, 0.15);
+  --bg-box: #272e36;
+  --bg-btn: #323a42;
+  --bg-btn-hover: #39424c;
+  --bg-btn-active: #414a55;
+  --bg-primary: #c9d1d9;
+  --bg-primary-hover: #dde3e9;
+  --bg-input: #20262d;
+  --bg-accent-subtle: rgba(201, 209, 217, 0.12);
+  --bg-success-subtle: rgba(143, 176, 153, 0.12);
+  --bg-attention-subtle: rgba(195, 174, 125, 0.12);
+  --bg-danger-subtle: rgba(194, 120, 110, 0.12);
 
-  --border-default: #3d444d;
-  --border-muted: #2b3139;
-  --border-accent: #1f6feb;
-  --border-success: #2ea043;
-  --border-attention: #bb8009;
-  --border-danger: #f85149;
-  --border-header: #3d444d;
+  --border-default: #4a535e;
+  --border-muted: #3a424b;
+  --border-accent: #8494a8;
+  --border-success: #7d9c84;
+  --border-attention: #a8935f;
+  --border-danger: #c07a72;
+  --border-header: #3a424b;
 
-  --text-default: #e6edf3;
-  --text-muted: #9198a3;
-  --text-accent: #58a6ff;
-  --text-success: #3fb950;
-  --text-attention: #d29922;
-  --text-danger: #f85149;
+  --text-default: #dde3e9;
+  --text-muted: #9aa3ad;
+  --text-accent: #aebdd0;
+  --text-success: #9dbfa6;
+  --text-attention: #c8b586;
+  --text-danger: #d3a198;
+  --text-on-header: #eef1f4;
+  --text-on-header-muted: #a7b0ba;
+  --text-on-primary: #24292f;
 
-  --focus-ring: rgba(31, 111, 235, 0.3);
+  --focus-ring: rgba(132, 148, 168, 0.4);
 }
